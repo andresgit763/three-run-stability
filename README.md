@@ -1,6 +1,10 @@
-# Does a code review tool flag the same files every time?
+# Repeatability of LLM code reviews
 
-A code review tool checks the same four files three times. It flags two files on every run. The totals look perfectly stable. Follow file B across the table.
+In my BSP4 replication study, I ran an LLM code review tool three times on each of three Java projects with the same settings. On one project, **53% of files** switched between flagged and unflagged at least once.
+
+## Four-file example
+
+In this toy example, the tool flags two files on every run. A stays flagged while the second flag moves from B to C to D.
 
 | File | Run 1 | Run 2 | Run 3 |
 | :--- | :---: | :---: | :---: |
@@ -10,38 +14,25 @@ A code review tool checks the same four files three times. It flags two files on
 | D | — | — | Flagged |
 | **Files flagged** | **2** | **2** | **2** |
 
-A dash means the tool checked the file and left it unflagged. Only **one of four files** got the same decision every time. This small example uses invented data so you can check the arithmetic by hand.
+All three runs agree on one file out of four (25%). Comparing runs in pairs gives six matches out of twelve (50%). A contributes three matches, and the other files each contribute one when both runs leave them unflagged.
 
-## What prompted this example
-
-In **BSP4**, my undergraduate replication study, I examined a tool that uses a language model to flag potential problems in source files. I also compared three runs of the tool under the same configuration on each of three Java projects.
-
-On **project A**, the standard deviation of the report count was 10.2% of its mean. But **53% of files** switched between flagged and unflagged at least once.
-
-| Study results | Report count CV | Run pairs agree | All three agree | Gwet’s AC1 |
-| :--- | ---: | ---: | ---: | ---: |
-| Project A | 10.2% | 65% | 47% | 0.40 |
-| Project B | 3.8% | 93% | 89% | 0.92 |
-| Project C | 3.9% | 89% | 83% | 0.87 |
-
-These are rounded results from Table 4 of the replication report. The first column of numbers describes report volume. The others compare one yes/no decision per file per run, even if a file received several reports. Consistent decisions can still be wrong.
-
-## Try it
-
-Run from the repository root with Python 3.10 or later. The code uses the standard library.
+[stability.py](stability.py) also runs a control with three copies of run 1. Agreement rises to 100% and the totals stay at `(2, 2, 2)`.
 
 ```sh
 python3 stability.py
 python3 -m unittest -v
 ```
 
-[stability.py](stability.py) compares the four-file example with a control that repeats the first run unchanged. Both give counts of `(2, 2, 2)`. The share of files with three identical decisions rises from **25% to 100%**. The script runs on the example only. The study's individual file records are private.
+Requires Python 3.10 or later.
 
-## How to read the measures
+## Replication results
 
-- **Count CV** is the sample standard deviation of the counts divided by their mean. The example counts flagged files. The function returns `None` if every count is zero.
-- **Run pairs agree** compares runs 1–2, 1–3 and 2–3 for each file. File A contributes three matches and each other file contributes one. That gives six matches out of twelve, or **50%**.
-- **All three agree** counts a file once if all three decisions match, including three negative decisions.
-- **Gwet’s AC1** adjusts pairwise agreement for chance. For binary ratings, the chance term is `2p(1 − p)`, where `p` is the share of all decisions that were positive. AC1 equals `(pairwise − chance) / (1 − chance)`.
+| Java project | Report count CV | Pairwise agreement | All three agree | Gwet’s AC1 |
+| :--- | ---: | ---: | ---: | ---: |
+| A | 10.2% | 65% | 47% | 0.40 |
+| B | 3.8% | 93% | 89% | 0.92 |
+| C | 3.9% | 89% | 83% | 0.87 |
 
-The [tests](test_stability.py) check all eight ways three yes/no decisions can combine. They also check that the code matches files by ID and rejects missing decisions instead of silently counting them as negative.
+These figures come from Table 4 of my BSP4 report. The coefficient of variation (CV) is the sample standard deviation of the report counts divided by their mean. A file can receive several reports, but it counts as flagged once per run.
+
+Gwet’s AC1 adjusts pairwise agreement for chance. If `p` is the fraction of decisions marked “flagged”, the chance agreement is `2p(1 − p)` and AC1 is `(pairwise agreement − chance) / (1 − chance)`.
